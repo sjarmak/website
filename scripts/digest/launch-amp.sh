@@ -33,6 +33,8 @@ console.log(JSON.stringify({
   "amp.skills.disableGlobalAgentsSkills": true,
   "amp.tools.enable": [
     "Read", "create_file", "edit_file", "apply_patch",
+    // Amp dispatches model-facing shell_command through this canonical name.
+    "async_shell_command",
     "shell_command", "shell_command_status", "shell_command_kill",
     ...["search_items", "semantic_search_items", "aggregate_items", "get_item", "mirror_status"]
       .map(tool => `mcp__code_intel_copilot__${tool}`),

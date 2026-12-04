@@ -245,6 +245,8 @@ test("the Amp workflow blocks stale/remote data and isolates a fresh-source laun
   assert.equal(launch.mcp["code-intel-copilot"].env.COPILOT_DB_MODE, "mirror");
   assert.equal(launch.mcp["code-intel-copilot"].env.PGOPTIONS, "-c default_transaction_read_only=on");
   assert.equal(launch.settings["amp.dangerouslyAllowAll"], false);
+  assert.ok(launch.settings["amp.tools.enable"].includes("async_shell_command"),
+    "model-facing shell_command dispatches through async_shell_command");
   assert.ok(launch.settings["amp.tools.enable"].includes("mcp__code_intel_copilot__get_item"));
   for (const tool of ["web_search", "read_web_page", "painter", "Task", "code_exec", "tool_search"]) {
     assert.ok(!launch.settings["amp.tools.enable"].includes(tool));
