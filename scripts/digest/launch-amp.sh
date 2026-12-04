@@ -26,8 +26,23 @@ writeFileSync(mcpPath, JSON.stringify({"code-intel-copilot": {
   args: [`${source}/node_modules/tsx/dist/cli.mjs`, `${source}/src/mcp/server.ts`],
   env: {COPILOT_DB_MODE: "mirror", PGOPTIONS: "-c default_transaction_read_only=on"},
 }}));
+const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// Absolute boundaries: the CLI's regex matcher treats ^/$ as line boundaries.
+const exact = pattern => `/(?<![\\s\\S])${pattern}(?![\\s\\S])/`;
+const commands = [exact(escape("printf 'digest-shell-ok\\n'"))];
+const work = process.env.DIGEST_WORK_DIR;
+if (work) {
+  commands.push(
+    exact(`node scripts/digest/tts-render\\.mjs --in ${escape(work)}/transcript\\.txt --out [a-z0-9-]+`),
+    exact(escape(`node scripts/digest/publish-digest.mjs --spec ${work}/spec.json`)),
+  );
+}
 console.log(JSON.stringify({
   "amp.dangerouslyAllowAll": false,
+  // Installed CLI still honors these deprecated rules; never grant all shell calls.
+  "amp.permissions": ["shell_command", "async_shell_command"].map(tool => ({
+    tool, action: "allow", matches: {command: commands, workdir: process.cwd()},
+  })),
   "amp.updates.mode": "disabled",
   "amp.skills.disableClaudeCodeSkills": true,
   "amp.skills.disableGlobalAgentsSkills": true,
@@ -51,5 +66,6 @@ env -i HOME="$HOME" USER="${USER:-ds}" PATH="$PATH" \
   "$AMP" --settings-file "$WORK/settings.json" --mcp-config "$WORK/mcp.json" --no-ide --no-notifications \
   --executor local --mode external-agent:claude-code --features model:claude-sonnet-5-5 \
   -x "Use only local file/shell tools and the five read-only code-intel MCP tools for this task. Do not use web search, page-reading, Painter, delegation or remote tool dispatch. Do not start ingestion, scoring or embedding jobs, or commit, upload, push or deploy; the runner handles publication.
+Use file tools to read and write drafts. Run the specified rendering/publishing commands individually and exactly as written from the website working directory, without shell wrappers or extra arguments.
 
 $1"

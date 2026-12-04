@@ -212,7 +212,7 @@ fi
 if [ "$MODE" != "attach-pending" ]; then
   GENERATOR_STATUS=0
   if [ "$CLAUDE_BIN" = "$DEFAULT_LAUNCHER" ]; then
-    "${WITHOUT_R2[@]}" "$CLAUDE_BIN" "$PROMPT" 2>&1 | tee -a "$LOG" || GENERATOR_STATUS=$?
+    "${WITHOUT_R2[@]}" DIGEST_WORK_DIR="$WORK" "$CLAUDE_BIN" "$PROMPT" 2>&1 | tee -a "$LOG" || GENERATOR_STATUS=$?
   else
     # Preserve the existing custom-generator interface; Claude flags are not Amp flags.
     # shellcheck disable=SC2086

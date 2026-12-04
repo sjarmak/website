@@ -247,6 +247,30 @@ test("the Amp workflow blocks stale/remote data and isolates a fresh-source laun
   assert.equal(launch.settings["amp.dangerouslyAllowAll"], false);
   assert.ok(launch.settings["amp.tools.enable"].includes("async_shell_command"),
     "model-facing shell_command dispatches through async_shell_command");
+  const draftDir = launch.args[launch.args.indexOf("-x") + 1]
+    .match(/Working directory for intermediate files: \*\*([^*]+)\*\*/)[1];
+  const publishCommand = `node scripts/digest/publish-digest.mjs --spec ${draftDir}/spec.json`;
+  const renderCommand = `node scripts/digest/tts-render.mjs --in ${draftDir}/transcript.txt --out ${SLUG}`;
+  assert.deepEqual(launch.settings["amp.permissions"].map(rule => rule.tool),
+    ["shell_command", "async_shell_command"]);
+  for (const rule of launch.settings["amp.permissions"]) {
+    assert.equal(rule.action, "allow");
+    assert.equal(rule.matches.workdir, ctx.sandbox.repo);
+    const matches = command => rule.matches.command.some(pattern => pattern.startsWith("/")
+      ? new RegExp(pattern.slice(1, -1), "m").test(command) : pattern === command);
+    for (const command of ["printf 'digest-shell-ok\\n'", publishCommand, renderCommand]) {
+      assert.ok(matches(command), command);
+    }
+    for (const command of ["git push", "node scripts/digest/run.sh daily",
+      publishCommand.replace(draftDir, "/other-run"), renderCommand.replace(draftDir, "/other-run"),
+      renderCommand.replace(SLUG, "../../other"), `${publishCommand}; git push`,
+      `${renderCommand} && id`, `${renderCommand}\nid`, `${renderCommand} | cat`,
+      `id\n${renderCommand}`, `${publishCommand}\nid`, `id\n${publishCommand}`,
+      renderCommand.replace(SLUG, "$(id)"), renderCommand.replace(SLUG, "`id`")]) {
+      assert.ok(!matches(command), command);
+    }
+  }
+  assert.equal(launch.env.DIGEST_WORK_DIR, undefined, "draft path is only used to scope launcher rules");
   assert.ok(launch.settings["amp.tools.enable"].includes("mcp__code_intel_copilot__get_item"));
   for (const tool of ["web_search", "read_web_page", "painter", "Task", "code_exec", "tool_search"]) {
     assert.ok(!launch.settings["amp.tools.enable"].includes(tool));

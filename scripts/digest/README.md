@@ -196,6 +196,15 @@ jobs; the runner, not the model, owns uploads/commits/pushes. These instructions
 not a security boundary. No blanket skip-permissions flag is used. `CLAUDE_FLAGS`
 affects only a custom legacy `CLAUDE_BIN`, never the Amp launcher.
 
+The temporary settings also authorize only the exact `digest-shell-ok` check and
+the two documented Node helper commands in the current website working directory.
+`run.sh` supplies its unique draft directory, so helper rules match that run's
+`transcript.txt` and `spec.json`, not arbitrary paths or compound commands. These
+are legacy `amp.permissions` rules: the installed December 4 CLI still honors
+them but warns that they are deprecated. Revalidate the offline permission
+evaluator and live headless helper execution before changing the CLI version;
+do not replace them with a blanket shell allow or account-wide permission change.
+
 This is **not an OS sandbox or a strict-MCP guarantee**. Amp can also load project,
 remote and plugin configuration; shell tools run as the host user. Host metadata
 inspection confirmed the corrected MCP schema, but also listed unrelated plugin
