@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Local-cron runner for the digest pipeline. Generates one issue via `claude-auto -p`
-# (routes to the least-loaded Claude account so a capped account doesn't kill the
-# run; every account home carries the code-intel-copilot MCP), then commits and
+# Local-cron runner for the digest pipeline. Generates one issue via the isolated
+# digest launcher (Amp, linked Claude subscription and pinned Sonnet), then commits and
 # — only when DIGEST_PUSH=1 — pushes so the site rebuilds.
 #
 #   scripts/digest/run.sh daily            # specialized: site's core topics
@@ -14,8 +13,8 @@
 #   KOKORO_VENV     (optional — Kokoro TTS venv used by tts-render.mjs; default
 #                    ~/.venvs/kokoro-tts, created once by scripts/digest/setup-kokoro.sh)
 #   DIGEST_PUSH=1   (optional — push after commit; default off so you can validate first)
-#   CLAUDE_FLAGS    (optional — override the claude -p permission flags; see README)
-#   CLAUDE_BIN      (optional — claude binary/router; default claude-auto)
+#   CLAUDE_FLAGS    (optional — flags for a custom CLAUDE_BIN only; see README)
+#   CLAUDE_BIN      (optional — legacy replacement generator; default launch-amp.sh)
 #   WEBSITE_DIR     (optional — defaults to this repo)
 set -euo pipefail
 
@@ -69,13 +68,19 @@ LOCK_FILE="$LOG_DIR/run.lock"
 LOCK_WAIT_SEC="${DIGEST_LOCK_WAIT_SEC:-3600}"
 [[ "$LOCK_WAIT_SEC" =~ ^[0-9]+$ ]] || { echo "DIGEST_LOCK_WAIT_SEC must be whole seconds, found: $LOCK_WAIT_SEC" >&2; exit 2; }
 if [ "${DIGEST_RUN_LOCK:-}" != "$LOCK_FILE" ]; then
-  LOCK_STATUS=0
-  DIGEST_RUN_LOCK="$LOCK_FILE" flock -o -E 75 -w "$LOCK_WAIT_SEC" "$LOCK_FILE" \
-    bash "$(readlink -f "$0")" "$@" || LOCK_STATUS=$?
-  if [ "$LOCK_STATUS" = "75" ]; then
-    echo "[digest] gave up after ${LOCK_WAIT_SEC}s waiting for $LOCK_FILE; another digest run still holds it (find it with: pgrep -af scripts/digest/run.sh)" >&2
-  fi
-  exit "$LOCK_STATUS"
+  (
+    LOCK_STATUS=0
+    flock -E 75 -w "$LOCK_WAIT_SEC" 9 || LOCK_STATUS=$?
+    if [ "$LOCK_STATUS" != "0" ]; then
+      if [ "$LOCK_STATUS" = "75" ]; then
+        echo "[digest] gave up after ${LOCK_WAIT_SEC}s waiting for $LOCK_FILE; another digest run still holds it (find it with: pgrep -af scripts/digest/run.sh)" >&2
+      fi
+      exit "$LOCK_STATUS"
+    fi
+    # Keep the lock in this parent, not in the generator or its descendants.
+    DIGEST_RUN_LOCK="$LOCK_FILE" bash "$(readlink -f "$0")" "$@" 9>&-
+  ) 9>"$LOCK_FILE"
+  exit "$?"
 fi
 
 if [ "$MEDIA_BACKEND" = "git" ]; then
@@ -159,7 +164,8 @@ PROMPT="$(sed \
 
 CLAUDE_FLAGS="${CLAUDE_FLAGS:---permission-mode acceptEdits --allowedTools Bash,Write,Read,Edit,mcp__code-intel-copilot__search_items,mcp__code-intel-copilot__semantic_search_items,mcp__code-intel-copilot__aggregate_items,mcp__code-intel-copilot__get_item,mcp__code-intel-copilot__mirror_status}"
 
-CLAUDE_BIN="${CLAUDE_BIN:-claude-auto}"
+DEFAULT_LAUNCHER="$(dirname "$(readlink -f "$0")")/launch-amp.sh"
+CLAUDE_BIN="${CLAUDE_BIN:-$DEFAULT_LAUNCHER}"
 
 WITHOUT_R2=(env -u R2_ACCOUNT_ID -u R2_ACCESS_KEY_ID -u R2_SECRET_ACCESS_KEY -u R2_BUCKET)
 
@@ -192,6 +198,11 @@ else
   echo "[digest] ${MODE} ${DATE} — generating (work=${WORK}, via ${CLAUDE_BIN}, backend ${MEDIA_BACKEND})" | tee "$LOG"
 fi
 
+# Check before even draining pending audio. Custom generators own their preflight.
+if [ "$MODE" != "attach-pending" ] && [ "$CLAUDE_BIN" = "$DEFAULT_LAUNCHER" ]; then
+  node scripts/digest/check-source.mjs 2>&1 | tee -a "$LOG"
+fi
+
 if [ "$MEDIA_BACKEND" = "git" ]; then
   drain_phase start "$MEDIA_START_DRAIN_SEC"
 else
@@ -199,8 +210,22 @@ else
 fi
 
 if [ "$MODE" != "attach-pending" ]; then
-  # shellcheck disable=SC2086
-  "${WITHOUT_R2[@]}" "$CLAUDE_BIN" -p "$PROMPT" $CLAUDE_FLAGS 2>&1 | tee -a "$LOG"
+  GENERATOR_STATUS=0
+  if [ "$CLAUDE_BIN" = "$DEFAULT_LAUNCHER" ]; then
+    "${WITHOUT_R2[@]}" "$CLAUDE_BIN" "$PROMPT" 2>&1 | tee -a "$LOG" || GENERATOR_STATUS=$?
+  else
+    # Preserve the existing custom-generator interface; Claude flags are not Amp flags.
+    # shellcheck disable=SC2086
+    "${WITHOUT_R2[@]}" "$CLAUDE_BIN" -p "$PROMPT" $CLAUDE_FLAGS 2>&1 | tee -a "$LOG" || GENERATOR_STATUS=$?
+  fi
+  if [ "$GENERATOR_STATUS" != "0" ]; then
+    echo "[digest] generator failed (exit ${GENERATOR_STATUS}); no content committed or published" | tee -a "$LOG"
+    exit "$GENERATOR_STATUS"
+  fi
+  if [ "$CLAUDE_BIN" = "$DEFAULT_LAUNCHER" ]; then
+    # A long generation must not publish if the source has gone stale meanwhile.
+    node scripts/digest/check-source.mjs 2>&1 | tee -a "$LOG"
+  fi
 fi
 
 if ! node scripts/knowledge/seed_concept_assignments.mjs 2>&1 | tee -a "$LOG"; then

@@ -3,7 +3,7 @@
 Generates a navigable, filterable library of digest **newsletters + podcasts** on the
 site (`/digest`). Two producers, one library:
 
-- **Automated** — a local cron runs `claude-auto -p` (multi-account router) against the `code-intel-copilot` MCP,
+- **Automated** — a local cron runs Amp through the digest-only launcher against the `code-intel-copilot` MCP,
   selects items, writes a newsletter + podcast, renders audio, and publishes. Daily
   (~12 min) and weekly (~45 min), each in two tracks:
   - **specialized** (`daily`, `weekly`) — deep on the site's core topics, ranked: agentic
@@ -32,6 +32,8 @@ site (`/digest`). Two producers, one library:
 | `entry-audio.mjs` | Adds or strips `audioUrl`/`durationSec` in an entry's frontmatter without touching other bytes. |
 | `recent-coverage.mjs` | Repeat guard: list item URLs from recent same-cadence/track issues. |
 | `run.sh` | Cron entry point: generate, push or upload audio, verify and attach it, commit, (optionally) push. |
+| `launch-amp.sh` | Amp local execution with its Claude Code agent and linked subscription, pinned Sonnet 5.5, dedicated settings and local-mirror MCP. `--check` inspects CLI/path availability only. |
+| `check-source.mjs` | Local-only read-only source gate before generation and again before uploads/commits. |
 | `../media/*.mjs` | Media keys, R2 config, immutable uploads (`store.mjs`), public URL verification (`verify.mjs`), and the media-branch backfill (`backfill.mjs`). |
 
 ### Repeat guard
@@ -98,7 +100,7 @@ R2_BUCKET=<bucket name>
 is the one process that loads it, through `node --env-file`, after `run.sh` removes any
 `R2_*` variables the caller exported, so the file always wins. A missing variable stops
 the run with exit 2 and names the variable without printing any value. The agent
-(`claude -p`) runs with all four `R2_*` variables removed from its environment, so the
+(`amp -x`) runs with all four `R2_*` variables removed from its environment, so the
 credentials never enter its context; it sees only `R2_ENV_FILE`, which is a path.
 
 That keeps the secrets out of the agent's context, not out of its reach: `r2.env` stays
@@ -167,7 +169,70 @@ removes it, and every run skips it until then.
 
 `run.sh` takes `.digest-runs/run.lock` before touching the repo, so overlapping cron
 jobs and manual runs take turns. A run that waits longer than `DIGEST_LOCK_WAIT_SEC`
-(default 3600) exits 75 and names the lock.
+(default 3600) exits 75 and names the lock. A generator exit 75 stays a generator
+failure; it is not reported as lock contention.
+
+### Source freshness and launch isolation
+
+The default launcher uses `amp --executor local --mode external-agent:claude-code
+--features model:claude-sonnet-5-5`. Amp's Claude Code agent requires a Claude
+subscription linked to Amp and runs through the Claude Agent SDK on Amp's servers.
+It needs neither a host `claude` installation nor `CLAUDE_CONFIG_DIR`/`claude-1`.
+It never retries through a native Amp model or API key. We use this explicit agent
+instead of plain `--model`, whose routing can fall back to Amp credits. See the
+[subscription documentation](https://ampcode.com/docs/model-selector).
+
+The launcher retains Amp's stored login through `HOME` but strips inherited API
+keys, account-router variables and settings overrides. It supplies a temporary
+settings file rather than the host's permissive user settings, pins standard
+execution without Fast/Plaid, and disables auto-updates for the invocation.
+An explicit `--mcp-config` overrides the workspace's same-named code-intel server
+with the local-primary, read-only launch; it does not remove other MCP servers.
+The CLI config is a flat server map, not a `{mcpServers: ...}` wrapper. Tool names
+use the normalized `mcp__code_intel_copilot__` prefix. The requested local allowlist
+includes file/shell tools and five read-only code-intel tools. The launch prompt also
+excludes web search, page reading, Painter, delegation, remote dispatch and ingestion
+jobs; the runner, not the model, owns uploads/commits/pushes. These instructions are
+not a security boundary. No blanket skip-permissions flag is used. `CLAUDE_FLAGS`
+affects only a custom legacy `CLAUDE_BIN`, never the Amp launcher.
+
+This is **not an OS sandbox or a strict-MCP guarantee**. Amp can also load project,
+remote and plugin configuration; shell tools run as the host user. Host metadata
+inspection confirmed the corrected MCP schema, but also listed unrelated plugin
+tools despite the allowlist; local enumeration does not prove which server-run tools
+the external agent receives. Before activation, inspect the effective runtime tools
+and linked subscription and validate the read-only MCP and tool behavior in an
+isolated checkout. `--check` does not do this or establish entitlement/quota. Do not
+activate on help-only/fake-test evidence.
+
+`check-source.mjs` reads the code-intel checkout's `.env.local` in a separate
+process and uses its installed `pg` dependency. `DIGEST_SOURCE_DIR` defaults to
+`/home/ds/projects/code-intelligence-digest`. Only `LOCAL_DATABASE_URL` with an
+exact loopback hostname and no URL query options is accepted; no production
+fallback is allowed. Checks use read-only transactions and five-second query
+timeouts. The model receives neither that URL nor the R2 credentials.
+
+Automated production runs require the local source's
+`.local-state/ingest-status.json` to record a version-1, `local-primary`,
+`inoreader` poll with status `complete` or `empty`. Both its completion and
+source-window end must be within 36 hours. UTC timestamps must be valid, ordered
+and not in the future. These checks run before any audio drain and again after
+generation before uploads/commits; the database probe also re-reads the record.
+A running, failed, skipped, incomplete, missing or malformed poll blocks publication,
+even if an earlier successful poll was recent. A genuinely empty completed poll
+does not block a quiet feed. A completed bounded window establishes poll freshness,
+not gap-free historical ingestion coverage.
+
+Neither the retired mirror watermark nor the latest inserted item establishes
+poll freshness. The MCP's `COPILOT_DB_MODE=mirror` setting selects the **local
+database**, despite the historical name; it does not require or restart the
+retired Render-to-local mirror. Read-only PG options are defense in depth, not a
+read-only database role or sandbox. Do not fabricate the poll record, bypass the
+gate or broaden the digest window to fill a stalled feed.
+After a post-generation check fails, local staged output may remain for review,
+but the runner does not upload or commit it. `attach-pending` remains a separate
+explicit audio-recovery action. A custom `CLAUDE_BIN` replaces this default
+workflow and must supply equivalent source checks and account isolation itself.
 
 ### Moving `/media/` to R2
 
@@ -209,11 +274,10 @@ changes files under `public/media/` on `main`.
   weights into the Hugging Face cache.
 - **`ffmpeg`** — required. `tts-render.mjs` uses it to concat the WAV chunks and encode
   the MP3 (24 kHz mono, 160k). `sudo apt install ffmpeg`.
-- **`claude-auto`** (`~/.local/bin/claude-auto`) — picks the least-loaded Claude account
-  from `~/.claude-usage/usage_cache.json` (kept fresh by the `claude-refresh-all` cron) and
-  launches via `claude-account`, so one capped account doesn't kill the run. Every account
-  home in `~/.claude-homes/` carries the `code-intel-copilot` MCP. Override with
-  `CLAUDE_BIN=claude` to pin the default account.
+- **Amp CLI** on cron's PATH, signed into the approved Amp account with a linked
+  Claude subscription, and the existing code-intel checkout with installed Node/tsx/pg.
+  No host Claude profile is needed. Verify the effective subscription route, tool
+  configuration and permissions separately before enabling scheduled execution.
 - **git push credentials** for this repo (only needed once you enable `DIGEST_PUSH=1`).
 - **Media worktree** (`git` backend only): check out the `media` branch outside the site:
 
@@ -229,8 +293,23 @@ changes files under `public/media/` on `main`.
 
 ## Step 0 — validate before scheduling (do this first)
 
-The one unproven link is whether headless `claude -p` runs the MCP + Bash tools without
-prompting. Validate manually, with push OFF:
+First run the metadata-only check (no model request, credential read or DB query):
+
+```bash
+scripts/digest/launch-amp.sh --check
+```
+
+This does not validate subscription entitlement, effective tools or freshness.
+With approval for local credential use and a local read-only DB query, run
+`node scripts/digest/check-source.mjs`. Inspect nonsecret Amp provider metadata and
+effective tools/configuration, then separately approve a bounded subscription/MCP
+probe and generation validation. Do not use API/Amp-credit fallback if subscription
+access is unavailable. Metadata reads do not require an inference-based
+`model-providers check-access`; do not run that command without probe approval.
+
+**`DIGEST_PUSH=0` is not a dry run:** generation can stage/commit locally and the R2
+audio gate can upload. Do not run the following without authorization for those
+effects, preferably against an isolated validation checkout and media target:
 
 ```bash
 cd /home/ds/projects/website
@@ -244,24 +323,29 @@ Then check:
   reaches Render, so the issue stays text-only until a pushing run attaches it.
 - `npx astro build` parses it; `npx astro dev` → open `/digest`.
 
-If `claude -p` stops to ask for tool permission, tune `CLAUDE_FLAGS` (e.g. an
-`--allowedTools` allowlist covering `Bash` and the `mcp__code-intel-copilot__*` tools, or a
-run-scoped settings file). Do **not** use a blanket skip-permissions flag.
+If execution blocks on permission or MCP access, inspect the digest's dedicated
+Amp settings and effective tool names; do not copy Claude CLI permission flags into
+Amp or enable a blanket skip-permissions flag. Custom legacy `CLAUDE_BIN` callers
+still receive `-p <prompt>` and `CLAUDE_FLAGS` and own equivalent safety checks.
 
 ## Schedule (after step 0 passes)
 
 `crontab -e`. Runs are staggered, and the run lock serializes any that still overlap.
-Each line sets `PATH` so cron finds `node`, `claude-auto`, and `flock`:
+Each line sets `PATH` so cron finds `node`, `amp`, and `flock`. These are examples,
+not authorization to install or rerun jobs. After separate activation approval and
+validation, update **only the digest installation**; leave the models, mirror and
+knowledge-sync launchers/settings unchanged. Do not add `CLAUDE_CONFIG_DIR` or
+`AMP_API_KEY` to cron; the launcher uses the approved stored Amp login.
 
 ```cron
-0  6 * * *  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin WEBSITE_MEDIA_DIR=/home/ds/website-worktrees/media DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh daily          >> /home/ds/.digest-cron.log 2>&1
-45 6 * * *  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin WEBSITE_MEDIA_DIR=/home/ds/website-worktrees/media DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh daily-general  >> /home/ds/.digest-cron.log 2>&1
-30 7 * * 1  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin WEBSITE_MEDIA_DIR=/home/ds/website-worktrees/media DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh weekly         >> /home/ds/.digest-cron.log 2>&1
-0  9 * * 1  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin WEBSITE_MEDIA_DIR=/home/ds/website-worktrees/media DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh weekly-general >> /home/ds/.digest-cron.log 2>&1
+0  6 * * *  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin MEDIA_BACKEND=r2 DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh daily          >> /home/ds/.digest-cron.log 2>&1
+45 6 * * *  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin MEDIA_BACKEND=r2 DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh daily-general  >> /home/ds/.digest-cron.log 2>&1
+30 7 * * 1  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin MEDIA_BACKEND=r2 DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh weekly         >> /home/ds/.digest-cron.log 2>&1
+0  9 * * 1  PATH=/home/ds/.local/bin:/home/ds/.nvm/versions/node/v22.22.2/bin:/usr/local/bin:/usr/bin:/bin MEDIA_BACKEND=r2 DIGEST_PUSH=1 /home/ds/projects/website/scripts/digest/run.sh weekly-general >> /home/ds/.digest-cron.log 2>&1
 ```
 
-After the `/media/*` flip, replace `WEBSITE_MEDIA_DIR=...` with `MEDIA_BACKEND=r2` on
-each line.
+These examples retain the existing R2 backend. For a git-media installation,
+replace `MEDIA_BACKEND=r2` with `WEBSITE_MEDIA_DIR=...` instead.
 
 Per-run logs land in `.digest-runs/`. Flip `DIGEST_PUSH=1` only when you're happy letting
 each run publish to the live site automatically.

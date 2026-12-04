@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, readFile, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -139,6 +139,141 @@ test("a run that cannot get the lock in time exits 75 and names the lock", async
   assert.equal(result.status, 75);
   assert.match(result.stderr, /gave up after 1s waiting for .*\.digest-runs\/run\.lock/);
   assert.equal(await exists(ctx.env.STUB_LOG), false);
+});
+
+test("a generator exit 75 is not reported as a lock timeout and commits nothing", async (t) => {
+  const ctx = await setup(t);
+  const launcher = path.join(ctx.sandbox.root, "refusing-launcher");
+  await writeFile(launcher, '#!/usr/bin/env bash\necho "subscription unavailable" >&2\nexit 75\n', { mode: 0o755 });
+  const result = await ctx.run(["daily"], { CLAUDE_BIN: launcher }).done;
+  assert.equal(result.status, 75);
+  assert.match(result.stdout + result.stderr, /subscription unavailable/);
+  assert.doesNotMatch(result.stdout + result.stderr, /gave up.*waiting|another digest run still holds/);
+  assert.equal(git(ctx.sandbox.repo, "log", "-1", "--format=%s"), "sandbox baseline");
+  assert.equal(git(ctx.sandbox.repo, "diff", "--cached", "--name-only"), "");
+});
+
+test("the Amp workflow blocks stale/remote data and isolates a fresh-source launch", async (t) => {
+  const ctx = await setup(t);
+  // Never let a regression in the preflight invoke the real installed Amp.
+  const bin = path.join(ctx.sandbox.root, "bin");
+  await mkdir(bin);
+  await writeFile(path.join(bin, "amp"), '#!/usr/bin/env bash\necho "unexpected model launch" >&2\nexit 97\n', { mode: 0o755 });
+  ctx.env.PATH = `${bin}:${process.env.PATH}`;
+  const source = path.join(ctx.sandbox.root, "source");
+  await mkdir(path.join(source, "node_modules", "pg"), { recursive: true });
+  await writeFile(path.join(source, "package.json"), '{}');
+  await mkdir(path.join(source, ".local-state"));
+  const statusFile = path.join(source, ".local-state", "ingest-status.json");
+  const now = Date.now();
+  const poll = {
+    version: 1, authority: "local-primary", source: "inoreader", status: "empty",
+    startedAt: new Date(now - 60_000).toISOString(), completedAt: new Date(now).toISOString(),
+    since: new Date(now - 8 * 86400_000).toISOString(), until: new Date(now - 60_000).toISOString(),
+  };
+  const old = new Date(now - 2 * 86400_000).toISOString();
+  await writeFile(statusFile, JSON.stringify({ ...poll, startedAt: old, completedAt: old, until: old }));
+  const driver = path.join(source, "node_modules", "pg", "index.js");
+  await writeFile(driver, `exports.Client = class {
+    async connect() {}
+    async query(sql) {
+      if (sql.includes('mirror_watermarks') || sql.includes('FROM items')) throw new Error('retired freshness evidence');
+      return { rows: [] };
+    }
+    async end() {}
+  };`);
+  for (const url of ["postgres://localhost/mirror", "postgres://remote.example/mirror", "postgres://localhost/mirror?host=remote.example"]) {
+    if (!url.endsWith("localhost/mirror")) {
+      // With a complete empty poll a missing URL guard would allow generation.
+      await writeFile(statusFile, JSON.stringify(poll));
+    }
+    await writeFile(path.join(source, ".env.local"), `LOCAL_DATABASE_URL=${url}\n`);
+    const result = await ctx.run(["daily"], { CLAUDE_BIN: "", DIGEST_SOURCE_DIR: source }).done;
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    assert.match(result.stdout, /source freshness check failed/);
+    assert.equal(await exists(ctx.env.STUB_LOG), false);
+    assert.equal(ctx.fake.stats.puts, 0);
+    assert.equal(git(ctx.sandbox.repo, "log", "-1", "--format=%s"), "sandbox baseline");
+  }
+  await writeFile(path.join(source, ".env.local"), "LOCAL_DATABASE_URL=postgres://localhost/mirror\n");
+  const config = path.join(ctx.sandbox.root, "nonexistent-account");
+  await mkdir(path.join(source, "node_modules", "tsx", "dist"), { recursive: true });
+  await mkdir(path.join(source, "src", "mcp"), { recursive: true });
+  await writeFile(path.join(source, "node_modules", "tsx", "dist", "cli.mjs"), "");
+  await writeFile(path.join(source, "src", "mcp", "server.ts"), "");
+  const recorded = path.join(ctx.sandbox.root, "amp-launch.json");
+  await writeFile(path.join(bin, "amp"), `#!/usr/bin/env node
+    const fs = require('node:fs');
+    const args = process.argv.slice(2);
+    if (args.includes('--help') || args.includes('--version')) {
+      console.log('metadata only');
+      process.exit(0);
+    }
+    const settings = JSON.parse(fs.readFileSync(args[args.indexOf('--settings-file') + 1], 'utf8'));
+    const mcp = JSON.parse(fs.readFileSync(args[args.indexOf('--mcp-config') + 1], 'utf8'));
+    fs.writeFileSync(${JSON.stringify(recorded)}, JSON.stringify({ args, settings, mcp, env: process.env }));
+  `, { mode: 0o755 });
+  const launcher = path.join(ctx.sandbox.repo, "scripts", "digest", "launch-amp.sh");
+  const metadata = await runProcess("bash", [launcher, "--check"], {
+    cwd: ctx.sandbox.repo,
+    env: { ...ctx.env, DIGEST_SOURCE_DIR: source, PATH: `${bin}:${process.env.PATH}` },
+  }).done;
+  assert.equal(metadata.status, 0, metadata.stdout + metadata.stderr);
+  assert.match(metadata.stdout, /linked subscription, tool isolation and source freshness NOT checked/);
+  assert.equal(await exists(recorded), false, "metadata check must not execute an agent");
+  Object.assign(ctx.env, {
+    AMP_API_KEY: "test-amp-key", AMP_SETTINGS_FILE: "unsafe.json",
+    CLAUDE_FLAGS: "--model wrong-model --dangerously-skip-permissions",
+  });
+  const success = await ctx.run(["daily"], {
+    CLAUDE_BIN: "", DIGEST_SOURCE_DIR: source, CLAUDE_CONFIG_DIR: config,
+    PATH: `${bin}:${process.env.PATH}`, ANTHROPIC_API_KEY: "must-not-leak", GC_CITY: "retired",
+  }).done;
+  assert.equal(success.status, 0, success.stdout + success.stderr);
+  const launch = JSON.parse(await readFile(recorded, "utf8"));
+  assert.equal(launch.args[launch.args.indexOf("--mode") + 1], "external-agent:claude-code");
+  assert.equal(launch.args[launch.args.indexOf("--features") + 1], "model:claude-sonnet-5-5");
+  assert.equal(launch.args[launch.args.indexOf("--executor") + 1], "local");
+  assert.ok(launch.args[launch.args.indexOf("-x") + 1].includes(`daily-${DATE}`));
+  assert.equal(launch.env.CLAUDE_CONFIG_DIR, undefined);
+  assert.equal(launch.env.ANTHROPIC_API_KEY, undefined);
+  assert.equal(launch.env.AMP_API_KEY, undefined);
+  assert.equal(launch.env.AMP_SETTINGS_FILE, undefined);
+  assert.equal(launch.env.GC_CITY, undefined);
+  assert.equal(launch.env.LOCAL_DATABASE_URL, undefined);
+  assert.deepEqual(Object.keys(launch.mcp), ["code-intel-copilot"], "Amp CLI expects a flat server map");
+  assert.equal(launch.mcp["code-intel-copilot"].env.COPILOT_DB_MODE, "mirror");
+  assert.equal(launch.mcp["code-intel-copilot"].env.PGOPTIONS, "-c default_transaction_read_only=on");
+  assert.equal(launch.settings["amp.dangerouslyAllowAll"], false);
+  assert.ok(launch.settings["amp.tools.enable"].includes("mcp__code_intel_copilot__get_item"));
+  for (const tool of ["web_search", "read_web_page", "painter", "Task", "code_exec", "tool_search"]) {
+    assert.ok(!launch.settings["amp.tools.enable"].includes(tool));
+  }
+  assert.ok(!launch.args.includes("--model"), "never fall back to a native Amp model");
+  assert.ok(!launch.args.includes("--dangerously-skip-permissions"));
+  assert.equal(await exists(launch.args[launch.args.indexOf("--settings-file") + 1]), false, "temporary settings are removed");
+  assert.equal(await exists(launch.args[launch.args.indexOf("--mcp-config") + 1]), false, "temporary MCP config is removed");
+  const amp = path.join(bin, "amp");
+  const ampSource = await readFile(amp, "utf8");
+  await unlink(recorded);
+  await writeFile(amp, ampSource.replace("const settings =", "process.exit(1); const settings ="));
+  const unavailable = await ctx.run(["daily"], {
+    CLAUDE_BIN: "", DIGEST_SOURCE_DIR: source, CLAUDE_CONFIG_DIR: config, PATH: `${bin}:${process.env.PATH}`,
+  }).done;
+  assert.equal(unavailable.status, 1);
+  assert.match(unavailable.stdout, /generator failed/);
+  assert.equal(await exists(recorded), false, "a rejected launch must not retry another model");
+  // A newer capped attempt invalidates earlier success even while it is recent.
+  const incomplete = JSON.stringify({ ...poll, status: "incomplete" });
+  await writeFile(amp, ampSource + `\nfs.writeFileSync(${JSON.stringify(statusFile)}, ${JSON.stringify(incomplete)});`);
+  const before = git(ctx.sandbox.repo, "rev-parse", "HEAD");
+  const becameStale = await ctx.run(["daily"], {
+    CLAUDE_BIN: "", DIGEST_SOURCE_DIR: source, CLAUDE_CONFIG_DIR: config, PATH: `${bin}:${process.env.PATH}`,
+  }).done;
+  assert.equal(becameStale.status, 1, becameStale.stdout + becameStale.stderr);
+  assert.match(becameStale.stdout, /source freshness check failed/);
+  assert.equal(git(ctx.sandbox.repo, "rev-parse", "HEAD"), before);
+  assert.equal(ctx.fake.stats.puts, 0);
 });
 
 test("r2: a run uploads, verifies, and commits the issue with its player", needsFfmpeg, async (t) => {
