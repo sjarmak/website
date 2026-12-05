@@ -144,9 +144,10 @@ reference (summary, title, body, transcript) to the window you actually pulled f
      more current than the ADS mirror's ingest date.
 
 3. **Select.** First read `{{WORK}}/recent-coverage.md` — every URL featured by this
-   track's recent issues. Coverage is one-shot: never feature a listed URL again. An
-   ongoing story may return only via a genuinely new development with a NEW source URL;
-   the publish step rejects any spec that repeats a listed URL.
+   track's recent issues. Coverage is one-shot: never feature a listed URL or the same
+   arXiv paper through another version, abstract/PDF/HTML URL or ADS mirror. Publishing
+   rejects those paper aliases too. A genuinely new development may return via a new
+   source URL, but a revised version or mirror of an already covered paper is not new coverage.
 
    Then choose **{{ITEM_RANGE}}** items. Favor: on-topic, genuinely new, high-signal,
    diverse sources (max ~2 per source). Prefer substance over announcements. If it's a quiet
@@ -211,6 +212,6 @@ reference (summary, title, body, transcript) to the window you actually pulled f
 
 - Stay within ~25 tool calls; this is a routine job, not deep research.
 - Never invent items, URLs, or quotes — everything traces to an MCP item.
-- Never feature a URL listed in `{{WORK}}/recent-coverage.md` — publishing rejects repeats.
+- Never feature a URL or arXiv paper alias listed in `{{WORK}}/recent-coverage.md` — publishing rejects repeats.
 - If the window is genuinely empty of on-topic material, write a 2-line "quiet day" issue
   with no podcast (skip steps 5 and 7) rather than fabricating content.

@@ -17,12 +17,21 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import YAML from "yaml";
 
-// Exact-URL matching with light normalization: drop the fragment, tracking
-// params, and a trailing slash. Hosts are case-insensitive (URL lowercases
-// them); paths stay case-sensitive.
+// Match modern arXiv papers across versions, formats and ADS mirrors.
+// Other URLs retain light normalization: fragment, tracking params and trailing
+// slash removed; hosts are case-insensitive and paths stay case-sensitive.
 export function normalizeUrl(raw) {
   try {
     const u = new URL(raw.trim());
+    if (["arxiv.org", "www.arxiv.org", "export.arxiv.org"].includes(u.hostname)) {
+      const paper = u.pathname.match(/^\/(?:abs|html)\/(\d{4}\.\d{4,5})(?:v\d+)?\/?$/)
+        ?? u.pathname.match(/^\/pdf\/(\d{4}\.\d{4,5})(?:v\d+)?(?:\.pdf)?\/?$/);
+      if (paper) return `https://arxiv.org/abs/${paper[1]}`;
+    }
+    if (u.hostname === "ui.adsabs.harvard.edu") {
+      const paper = u.pathname.match(/^\/abs\/\d{4}arXiv(\d{4})(\d{4,5})[A-Za-z]?(?:\/abstract)?\/?$/);
+      if (paper) return `https://arxiv.org/abs/${paper[1]}.${paper[2]}`;
+    }
     u.hash = "";
     for (const key of [...u.searchParams.keys()]) {
       if (/^utm_/i.test(key)) u.searchParams.delete(key);
@@ -96,7 +105,7 @@ async function main() {
 
   const lines = [
     `# Already covered — URLs featured in ${cadence}/${track} issues in the ${days} days before ${before}.`,
-    `# Do NOT feature any of these again. Publishing rejects specs that repeat one.`,
+    `# Do NOT feature these URLs or aliases of the same arXiv paper again. Publishing rejects repeats across arXiv versions/formats and ADS mirrors.`,
     "",
   ];
   if (covered.length === 0) {

@@ -89,11 +89,13 @@ reference (summary, title, body, transcript) to the window you actually pulled f
    generate embeddings. Use `get_item` to read the full text of anything you'll quote or lean on.
 
 4. **Select.** First read `{{WORK}}/recent-coverage.md` — every URL featured by this
-   track's recent issues. Coverage is one-shot: never feature a listed URL again, even if
-   it is still the loudest thing in the window. An ongoing story may return only when there
-   is a genuinely new development, featured through a NEW source URL, with the prior
-   coverage mentioned in a clause, not re-walked. The publish step rejects any spec that
-   repeats a listed URL.
+   track's recent issues. Coverage is one-shot: never feature a listed URL or the same
+   arXiv paper through another version, abstract/PDF/HTML URL or ADS mirror, even if
+   it is still the loudest thing in the window. Publishing rejects those paper aliases too.
+   An ongoing story may return only for a genuinely new development, featured through
+   a NEW source URL, with the prior
+   coverage mentioned in a clause, not re-walked. A revised version or mirror of an
+   already covered paper is not new coverage.
 
    Then choose **{{ITEM_RANGE}}** items, ordered by social signal x utility, the
    single biggest story first. Collapse multi-source stories into ONE item: feature the
@@ -161,6 +163,6 @@ reference (summary, title, body, transcript) to the window you actually pulled f
 
 - Stay within ~30 tool calls; this is a routine job, not deep research.
 - Never invent items, URLs, or quotes — everything traces to an MCP item.
-- Never feature a URL listed in `{{WORK}}/recent-coverage.md` — publishing rejects repeats.
+- Never feature a URL or arXiv paper alias listed in `{{WORK}}/recent-coverage.md` — publishing rejects repeats.
 - If the window is genuinely empty, write a 2-line "quiet day" issue with no podcast
   (skip steps 6 and 8) rather than fabricating content.

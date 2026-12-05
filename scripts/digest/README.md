@@ -42,9 +42,10 @@ Auto runs are stateless, so a loud post used to re-qualify day after day. Now `r
 writes `recent-coverage.md` (item URLs from the last 7 days of dailies / 28 days of
 weeklies, same cadence + track) into the work dir; the generate prompts forbid featuring
 a listed URL, and `publish-digest.mjs` hard-rejects repeats when `DIGEST_REPEAT_GUARD_DAYS`
-is set (run.sh sets it for all non-curated modes). URL matching is exact after light
-normalization (fragment, `utm_*` params, trailing slash). Curated and manual publishes
-are exempt.
+is set (run.sh sets it for all non-curated modes). Modern arXiv abstract, PDF and HTML
+URLs, including versions and ADS arXiv mirrors, match by paper ID. Other URL matching
+is exact after light normalization (fragment, `utm_*` params, trailing slash).
+Cadence, track and date boundaries are unchanged. Curated and manual publishes are exempt.
 
 The website side (collection, `/digest` pages, RSS) is already in the repo.
 
