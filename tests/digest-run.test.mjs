@@ -231,8 +231,8 @@ test("the Amp workflow blocks stale/remote data and isolates a fresh-source laun
   }).done;
   assert.equal(success.status, 0, success.stdout + success.stderr);
   const launch = JSON.parse(await readFile(recorded, "utf8"));
-  assert.equal(launch.args[launch.args.indexOf("--mode") + 1], "external-agent:claude-code");
-  assert.equal(launch.args[launch.args.indexOf("--features") + 1], "model:claude-sonnet-5-5");
+  assert.ok(!launch.args.includes("--mode"));
+  assert.equal(launch.args[launch.args.indexOf("--features") + 1], "");
   assert.equal(launch.args[launch.args.indexOf("--executor") + 1], "local");
   assert.ok(launch.args[launch.args.indexOf("-x") + 1].includes(`daily-${DATE}`));
   assert.equal(launch.env.CLAUDE_CONFIG_DIR, undefined);
@@ -275,7 +275,7 @@ test("the Amp workflow blocks stale/remote data and isolates a fresh-source laun
   for (const tool of ["web_search", "read_web_page", "painter", "Task", "code_exec", "tool_search"]) {
     assert.ok(!launch.settings["amp.tools.enable"].includes(tool));
   }
-  assert.ok(!launch.args.includes("--model"), "never fall back to a native Amp model");
+  assert.ok(!launch.args.includes("--model"), "use the normal Amp model configuration");
   assert.ok(!launch.args.includes("--dangerously-skip-permissions"));
   assert.equal(await exists(launch.args[launch.args.indexOf("--settings-file") + 1]), false, "temporary settings are removed");
   assert.equal(await exists(launch.args[launch.args.indexOf("--mcp-config") + 1]), false, "temporary MCP config is removed");
@@ -298,6 +298,54 @@ test("the Amp workflow blocks stale/remote data and isolates a fresh-source laun
   }).done;
   assert.equal(becameStale.status, 1, becameStale.stdout + becameStale.stderr);
   assert.match(becameStale.stdout, /source freshness check failed/);
+  assert.equal(git(ctx.sandbox.repo, "rev-parse", "HEAD"), before);
+  assert.equal(ctx.fake.stats.puts, 0);
+});
+
+test("normal Amp launches once for every cadence/track and never replays a failed generation", async (t) => {
+  const ctx = await setup(t);
+  const bin = path.join(ctx.sandbox.root, "bin");
+  const source = path.join(ctx.sandbox.root, "source");
+  const calls = path.join(ctx.sandbox.root, "calls.jsonl");
+  await mkdir(bin);
+  for (const file of ["node_modules/tsx/dist/cli.mjs", "src/mcp/server.ts"]) {
+    await mkdir(path.dirname(path.join(source, file)), { recursive: true });
+    await writeFile(path.join(source, file), "");
+  }
+  await writeFile(path.join(ctx.sandbox.repo, "scripts/digest/check-source.mjs"), "process.exit(0);\n");
+  await writeFile(path.join(bin, "amp"), `#!/usr/bin/env node
+    const fs = require('node:fs');
+    const args = process.argv.slice(2);
+    fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args) + '\\n');
+    if (args.includes('--features') && args[args.indexOf('--features') + 1] !== '') process.exit(96);
+    if (fs.existsSync(${JSON.stringify(path.join(ctx.sandbox.root, "late-quota"))})) {
+      console.error('rate_limit_error');
+      process.exit(1);
+    }
+  `, { mode: 0o755 });
+  const modes = ["daily", "daily-general", "weekly", "weekly-general"];
+  const overrides = {
+    CLAUDE_BIN: "", DIGEST_SOURCE_DIR: source,
+    PATH: `${bin}:${process.env.PATH}`,
+  };
+  const events = async () => (await readFile(calls, "utf8")).trim().split("\n").map(JSON.parse);
+  for (let i = 0; i < modes.length; i++) {
+    const result = await ctx.run([modes[i]], overrides).done;
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const launched = await events();
+    assert.equal(launched.length, i + 1);
+    const args = launched.at(-1);
+    assert.ok(!args.includes("--model"));
+    assert.ok(!args.includes("--mode"));
+    assert.equal(args[args.indexOf("--executor") + 1], "local");
+    assert.ok(args[args.indexOf("-x") + 1].includes(`${modes[i]}-${DATE}`));
+  }
+  assert.equal(ctx.fake.stats.puts, 0);
+  const before = git(ctx.sandbox.repo, "rev-parse", "HEAD");
+  await writeFile(path.join(ctx.sandbox.root, "late-quota"), "");
+  const failed = await ctx.run(["weekly-general"], overrides).done;
+  assert.equal(failed.status, 1, failed.stdout + failed.stderr);
+  assert.equal((await events()).length, 5, "no second model after any generator attempt");
   assert.equal(git(ctx.sandbox.repo, "rev-parse", "HEAD"), before);
   assert.equal(ctx.fake.stats.puts, 0);
 });

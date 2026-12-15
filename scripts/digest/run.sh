@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Local-cron runner for the digest pipeline. Generates one issue via the isolated
-# digest launcher (Amp, linked Claude subscription and pinned Sonnet), then commits and
-# — only when DIGEST_PUSH=1 — pushes so the site rebuilds.
 #
 #   scripts/digest/run.sh daily            # specialized: site's core topics
 #   scripts/digest/run.sh weekly

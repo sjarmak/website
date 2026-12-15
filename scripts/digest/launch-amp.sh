@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Digest-only Amp launch using a subscription linked to Amp, not host Claude auth.
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
 SOURCE="${DIGEST_SOURCE_DIR:-/home/ds/projects/code-intelligence-digest}"
@@ -9,7 +8,7 @@ AMP="$(command -v amp)"
 }
 if [ "${1:-}" = "--check" ]; then
   "$AMP" --version
-  "$AMP" --mode external-agent:claude-code --features model:claude-sonnet-5-5 --executor local --help >/dev/null
+  "$AMP" --features "" --executor local --help >/dev/null
   echo '[digest] Amp CLI and local MCP paths exist; linked subscription, tool isolation and source freshness NOT checked'
   exit 0
 fi
@@ -64,7 +63,7 @@ env -i HOME="$HOME" USER="${USER:-ds}" PATH="$PATH" \
   DIGEST_SPOOL="${DIGEST_SPOOL:-$HOME/.local/share/sjarmak-media/spool}" \
   KOKORO_VENV="${KOKORO_VENV:-$HOME/.venvs/kokoro-tts}" \
   "$AMP" --settings-file "$WORK/settings.json" --mcp-config "$WORK/mcp.json" --no-ide --no-notifications \
-  --executor local --mode external-agent:claude-code --features model:claude-sonnet-5-5 \
+  --executor local --features "" \
   -x "Use only local file/shell tools and the five read-only code-intel MCP tools for this task. Do not use web search, page-reading, Painter, delegation or remote tool dispatch. Do not start ingestion, scoring or embedding jobs, or commit, upload, push or deploy; the runner handles publication.
 Use file tools to read and write drafts. Run the specified rendering/publishing commands individually and exactly as written from the website working directory, without shell wrappers or extra arguments.
 

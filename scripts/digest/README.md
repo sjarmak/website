@@ -32,7 +32,7 @@ site (`/digest`). Two producers, one library:
 | `entry-audio.mjs` | Adds or strips `audioUrl`/`durationSec` in an entry's frontmatter without touching other bytes. |
 | `recent-coverage.mjs` | Repeat guard: list item URLs from recent same-cadence/track issues. |
 | `run.sh` | Cron entry point: generate, push or upload audio, verify and attach it, commit, (optionally) push. |
-| `launch-amp.sh` | Amp local execution with its Claude Code agent and linked subscription, pinned Sonnet 5.5, dedicated settings and local-mirror MCP. `--check` inspects CLI/path availability only. |
+| `launch-amp.sh` | A normal local Amp thread using the account's configured model, no premium features, dedicated tool settings and local-mirror MCP. `--check` inspects CLI/path availability only. |
 | `check-source.mjs` | Local-only read-only source gate before generation and again before uploads/commits. |
 | `../media/*.mjs` | Media keys, R2 config, immutable uploads (`store.mjs`), public URL verification (`verify.mjs`), and the media-branch backfill (`backfill.mjs`). |
 
@@ -175,13 +175,18 @@ failure; it is not reported as lock contention.
 
 ### Source freshness and launch isolation
 
-The default launcher uses `amp --executor local --mode external-agent:claude-code
---features model:claude-sonnet-5-5`. Amp's Claude Code agent requires a Claude
-subscription linked to Amp and runs through the Claude Agent SDK on Amp's servers.
-It needs neither a host `claude` installation nor `CLAUDE_CONFIG_DIR`/`claude-1`.
-It never retries through a native Amp model or API key. We use this explicit agent
-instead of plain `--model`, whose routing can fall back to Amp credits. See the
-[subscription documentation](https://ampcode.com/docs/model-selector).
+The launcher uses `amp --executor local --features ""` with normal Amp model
+configuration. It does not pin a Claude Code agent, maintain a quota report, probe
+models, or select a fallback. It starts one generator per invocation; any failure
+stops the run without replaying generation on another model. It needs neither a host
+`claude` installation nor `CLAUDE_CONFIG_DIR`/`claude-1`.
+
+Before enabling this launcher, verify that generated threads belong to the intended
+workspace with Amp-billed inference blocked and use approved subscription or local
+connections without token fees. Normal model selection alone does not guarantee zero
+cost or choose a model with enough quota. Keep scheduled execution paused until
+activation is approved. Unattended CLI generation and effective tool restrictions
+still need validation before that switch.
 
 The launcher retains Amp's stored login through `HOME` but strips inherited API
 keys, account-router variables and settings overrides. It supplies a temporary
@@ -210,8 +215,8 @@ This is **not an OS sandbox or a strict-MCP guarantee**. Amp can also load proje
 remote and plugin configuration; shell tools run as the host user. Host metadata
 inspection confirmed the corrected MCP schema, but also listed unrelated plugin
 tools despite the allowlist; local enumeration does not prove which server-run tools
-the external agent receives. Before activation, inspect the effective runtime tools
-and linked subscription and validate the read-only MCP and tool behavior in an
+the model receives. Before activation, inspect the effective runtime tools
+and provider connection and validate the read-only MCP and tool behavior in an
 isolated checkout. `--check` does not do this or establish entitlement/quota. Do not
 activate on help-only/fake-test evidence.
 
@@ -284,10 +289,11 @@ changes files under `public/media/` on `main`.
   weights into the Hugging Face cache.
 - **`ffmpeg`** — required. `tts-render.mjs` uses it to concat the WAV chunks and encode
   the MP3 (24 kHz mono, 160k). `sudo apt install ffmpeg`.
-- **Amp CLI** on cron's PATH, signed into the approved Amp account with a linked
-  Claude subscription, and the existing code-intel checkout with installed Node/tsx/pg.
-  No host Claude profile is needed. Verify the effective subscription route, tool
-  configuration and permissions separately before enabling scheduled execution.
+- **Amp CLI** on cron's PATH, signed into the approved Amp account with an approved
+  subscription or local provider connection, and the existing code-intel checkout with
+  installed Node/tsx/pg. No host Claude profile is needed. Verify the thread's workspace,
+  billing policy, effective provider route, tool configuration and permissions separately
+  before enabling scheduled execution.
 - **git push credentials** for this repo (only needed once you enable `DIGEST_PUSH=1`).
 - **Media worktree** (`git` backend only): check out the `media` branch outside the site:
 
