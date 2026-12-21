@@ -1,0 +1,189 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+---
+
+<PageLayout
+  title="How Taproom Works"
+  kicker="Architecture for Magic Players"
+  intro="A closer look at how a full Magic rules kernel, a composable mechanics DSL, table-aware draft bots, and a lookahead combat AI run offline on a phone."
+  description="How Taproom compiles Magic cards into a shared rules DSL, runs 8-seat draft bots and a lookahead Strong Bot offline, and replays every game deterministically."
+  image="/taproom/icon.png"
+  noindex={true}
+>
+  <p class="muted back-link">
+    <a href="/taproom">← Back to Taproom Downloads</a>
+  </p>
+
+  <article class="stack stack-l measure explainer">
+    <section class="card stack stack-s">
+      <h2>1. Why build a real Magic kernel offline?</h2>
+      <p class="secondary">
+        Most lightweight deckbuilders either punt rules to human agreement or require a remote server
+        to resolve every trigger. Magic is famously hard to formalize: the layer system, priority
+        windows, state-based actions, replacement effects, and dynamic characteristic changes interact
+        in subtle ways.
+      </p>
+      <p class="secondary">
+        Taproom runs a self-contained deterministic rules engine directly on your phone, tablet, or
+        laptop (TypeScript in the browser/WebView paired with native acceleration where useful). Because
+        there is no cloud referee, a Cube draft, Momir match, or Standard test game works identically on
+        an airplane as it does at home — and every decision produces an exact, inspectable state trace.
+      </p>
+    </section>
+
+    <section class="card stack stack-s">
+      <h2>2. A Composable Card DSL (Not 10,000 Custom Scripts)</h2>
+      <p class="secondary">
+        Instead of writing bespoke imperative code for every card, Taproom compiles Oracle mechanics into
+        a typed, declarative <strong>Card DSL</strong> built out of reusable pieces:
+      </p>
+      <ul class="bullet-list secondary">
+        <li>
+          <strong>Triggers &amp; Windows:</strong> ETB triggers, death triggers, attack/block
+          triggers, upkeep triggers, and delayed end-step effects share one stack &amp; APNAP ordering
+          pipeline.
+        </li>
+        <li>
+          <strong>Layered Continuous Effects:</strong> Anthems, equipment stat grants, type changes,
+          and temporary pumps flow through standard Magic layers so combat math and state-based actions
+          stay consistent when multiple buffs overlap.
+        </li>
+        <li>
+          <strong>Costs, Targets &amp; Alternate Modes:</strong> Kicker, Flashback, Overload, Delve,
+          Convoke, Cycling, Level Up, and Planeswalker loyalty abilities share common legality and
+          cost-reduction machinery.
+        </li>
+      </ul>
+      <p class="secondary">
+        When a set or Cube is qualified, its compiled cards go through deterministic automated suites and
+        cross-checks against reference rules behavior so edge-case interactions behave the way tournament
+        players expect.
+      </p>
+    </section>
+
+    <section class="card stack stack-s">
+      <h2>3. How the Bots Think: Drafting vs. Playing</h2>
+      <p class="secondary">
+        Magic actually asks for two completely different kinds of AI, so Taproom separates them:
+      </p>
+
+      <div class="subgrid">
+        <div class="callout stack stack-s">
+          <h3>8-Seat Pod Draft Bots</h3>
+          <p class="secondary">
+            Sitting in a Vintage Cube or Return to Ravnica pod feels hollow if bots take random cards.
+            Pod bots score packs by raw card power, mana curve fit, color-pair synergy, and fixing
+            needs — so colors dry up realistically, late archetypes table, and reading signals around the
+            table actually matters.
+          </p>
+        </div>
+
+        <div class="callout stack stack-s">
+          <h3>Lookahead Match AI (Strong Bot)</h3>
+          <p class="secondary">
+            Once a match starts, the <strong>Strong Bot</strong> looks ahead across legal plays rather
+            than firing spells immediately on Main 1. It weighs lethal checks, profitable attacks and
+            blocks, combat tricks, instant-speed hold-up windows, removal priority, and activated
+            abilities before locking in its line.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card stack stack-s">
+      <h2>4. Digital-Only Sandboxes &amp; Deterministic Replays</h2>
+      <p class="secondary">
+        Having a programmatic rules kernel also makes playful digital-only formats easy to express:
+      </p>
+      <ul class="bullet-list secondary">
+        <li>
+          <strong>Momir, MoJho &amp; MoJhoSto:</strong> Full creature pools by mana value,
+          Jhoira chaos instants/sorceries, and Stonehewer equipment triggers offline — plus toggleable{' '}
+          <strong>Quick Format Emblems</strong> (Omniscience, Cascade, Treasure-per-Upkeep).
+        </li>
+        <li>
+          <strong>Battle Box &amp; Commander:</strong> Shared land/spell sandboxes and hero-art
+          Commander pairings running on the same stack and priority loop.
+        </li>
+        <li>
+          <strong>Seeded Replays &amp; Deck Prep:</strong> Every game is reproducible from its seed.
+          Step backward through turns in the Replay viewer, check opening-hand land/castability odds,
+          and compare card swaps cleanly.
+        </li>
+      </ul>
+    </section>
+
+    <p class="cluster" style="--cluster-gap: var(--space-s)">
+      <a href="/taproom" class="btn btn--primary">← Back to Taproom Downloads</a>
+      <a href="https://github.com/sjarmak/mtg" rel="noopener" class="btn btn--secondary">
+        Explore Source on GitHub ↗
+      </a>
+    </p>
+  </article>
+</PageLayout>
+
+<style>
+  .back-link {
+    margin-block-end: var(--space-l);
+  }
+  .explainer {
+    padding-block-end: var(--space-2xl);
+  }
+  .card {
+    padding: var(--space-m);
+    border: var(--border-hairline);
+    border-radius: var(--radius-l);
+    background: var(--color-bg-subtle);
+  }
+  .subgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-m);
+    margin-block-start: var(--space-2xs);
+  }
+  .callout {
+    padding: var(--space-m);
+    border: var(--border-hairline);
+    border-radius: var(--radius);
+    background: var(--color-surface);
+  }
+  .bullet-list {
+    padding-inline-start: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55em 1.05em;
+    border-radius: var(--radius-s);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    border: var(--border-hairline);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn--primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #fff;
+  }
+  .btn--primary:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    color: #fff;
+  }
+  .btn--secondary {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .btn--secondary:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+</style>
