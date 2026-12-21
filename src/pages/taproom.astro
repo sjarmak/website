@@ -174,8 +174,32 @@ const demos = [
   <section class="section-block stack">
     <h2>Product Tour</h2>
     <p class="secondary measure">
-      Recorded directly from the desktop, iPad, and mobile builds included in this release.
+      One-minute highlight reel stitched directly from the desktop, iPad, and mobile builds,
+      followed by looping quick previews.
     </p>
+    <figure class="card demo-video-card stack stack-s">
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="/taproom/demos/taproom-product-demo-poster.png"
+        class="demo-video"
+      >
+        <source src="/taproom/demos/taproom-product-demo.mp4" type="video/mp4" />
+      </video>
+      <figcaption class="stack stack-s">
+        <div class="cluster" style="--cluster-gap: var(--space-2xs)">
+          <span class="tag">0:04 Desktop Constructed &amp; Classics</span>
+          <span class="tag">0:17 iPad Cubes &amp; Draft</span>
+          <span class="tag">0:29 Mobile Landscape Combat</span>
+          <span class="tag">0:45 Momir + Format Emblems</span>
+        </div>
+        <p class="secondary">
+          Full 1280×720 walkthrough (~60s): browse tournament matchups, draft Cubes, hold cards to
+          zoom stats, resolve triggers on the stack, and run digital-only Momir variants offline.
+        </p>
+      </figcaption>
+    </figure>
     <div class="auto-grid" style="--grid-min: 22rem; --grid-gap: var(--space-l)">
       {
         demos.map((demo) => (
@@ -382,6 +406,20 @@ const demos = [
   .btn--ghost {
     background: transparent;
     color: var(--color-text-secondary);
+  }
+
+  .demo-video-card {
+    padding: var(--space-m);
+  }
+
+  .demo-video {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-s);
+    border: var(--border-hairline);
+    background: var(--night-900);
+    display: block;
   }
 
   .demo-card__media {
