@@ -105,11 +105,8 @@ const demos = [
     </div>
 
     <div class="cluster" style="--cluster-gap: var(--space-s)">
-      <a href={`sidestore://source?url=${SOURCE_URL}`} class="btn btn--primary">
-        Add to SideStore (1-Tap)
-      </a>
-      <a href={`altstore://source?url=${SOURCE_URL}`} class="btn btn--secondary">
-        Add to AltStore (1-Tap)
+      <a href="#install-guide" class="btn btn--primary">
+        Install on iPhone / iPad ↓
       </a>
       <a href={`${RELEASE_BASE}/Taproom-latest-android-aarch64.apk`} class="btn btn--secondary">
         Download Android APK
@@ -120,6 +117,22 @@ const demos = [
       <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" class="btn btn--ghost">
         GitHub Release ↗
       </a>
+    </div>
+
+    <div class="hero__sideload-strip stack stack-s">
+      <p class="secondary hero__sideload-note">
+        <strong>Already have SideStore or AltStore installed on your iPhone/iPad?</strong> Tap one
+        below on iOS to register Taproom's app feed for wireless installs and updates (or copy{' '}
+        <code>{SOURCE_URL}</code> into Sources):
+      </p>
+      <div class="cluster" style="--cluster-gap: var(--space-s)">
+        <a href={`sidestore://source?url=${SOURCE_URL}`} class="btn btn--secondary">
+          Open in SideStore
+        </a>
+        <a href={`altstore://source?url=${SOURCE_URL}`} class="btn btn--secondary">
+          Open in AltStore
+        </a>
+      </div>
     </div>
   </section>
 
@@ -230,19 +243,22 @@ const demos = [
     </div>
   </section>
 
-  <section class="section-block stack">
+  <section id="install-guide" class="section-block stack">
     <h2>Install Guide</h2>
     <div class="auto-grid" style="--grid-min: 18rem; --grid-gap: var(--space-m)">
       <article class="card stack stack-s">
         <h3>iPhone / iPad via SideStore (Recommended)</h3>
         <ol class="steps">
           <li>
-            Install <a href="https://sidestore.io" rel="noopener">SideStore</a> on your iPhone or
-            iPad (initial pairing uses a computer once; refreshes happen over Wi-Fi afterwards).
+            <a href="https://sidestore.io" rel="noopener">SideStore</a> (or{' '}
+            <a href="https://altstore.io" rel="noopener">AltStore</a>) is a free companion app for
+            installing iOS apps without TestFlight. Initial pairing uses a computer once; refreshes
+            happen over Wi-Fi afterwards.
           </li>
           <li>
-            Tap <strong>Add to SideStore (1-Tap)</strong> above, or add{' '}
-            <code>{SOURCE_URL}</code> manually under <em>Sources</em>.
+            Once SideStore or AltStore is on your device, tap <strong>Open in SideStore</strong>{' '}
+            above (or paste <code>{SOURCE_URL}</code> under <em>Sources</em>) to add Taproom's
+            app feed.
           </li>
           <li>Install <strong>Taproom</strong> (the 29.6 MiB Slim edition keeps weekly refreshes fast).</li>
         </ol>
@@ -316,6 +332,15 @@ const demos = [
     border-radius: 18px;
     border: var(--border-hairline);
     flex-shrink: 0;
+  }
+
+  .hero__sideload-strip {
+    padding-block-start: var(--space-m);
+    border-top: var(--border-hairline);
+  }
+
+  .hero__sideload-note {
+    font-size: var(--step--1);
   }
 
   .btn {
