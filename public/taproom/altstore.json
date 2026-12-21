@@ -1,0 +1,37 @@
+{
+  "name": "Taproom",
+  "identifier": "com.sjarmak.taproom.source",
+  "subtitle": "Offline Magic: The Gathering rules kernel, Cube Draft & playtesting app",
+  "description": "Official sideload source for Taproom (iOS Slim edition). Play full Magic offline — Booster Draft, Popular Cubes, Historical Standard & Modern classics, Commander, Battle Box, and Momir + Emblems — or playtest lines against a lookahead bot with deterministic replays.",
+  "iconURL": "https://sjarmak.ai/taproom/icon.png",
+  "website": "https://sjarmak.ai/taproom",
+  "tintColor": "#c15d28",
+  "apps": [
+    {
+      "name": "Taproom",
+      "bundleIdentifier": "com.sjarmak.taproom",
+      "developerName": "Stephanie Jarmak",
+      "subtitle": "Offline Magic tabletop & playtesting client",
+      "localizedDescription": "Offline-first Magic: The Gathering rules kernel and cross-platform table for macOS, iOS, iPadOS, Android, and local web.\n\n• Limited & Popular Cubes: 3-pack pod Draft (Chaos, Supreme, MTGO Vintage, Legacy & Pauper Cubes) and Sealed pools with archetype guides and land balancing.\n• Historical Classics & Commander: Iconic Standard, Modern, and Pro Tour / Grand Prix matchups by set and era, hero-art Commander decks, Battle Box, and Momir / MoJho / MoJhoSto with Quick Format Emblems.\n• Tournament Prep: Lookahead Strong Bot playtesting, deterministic replays, sample-hand castability checks, and card-swap testing.\n\nThe iOS Slim build streams card artwork on demand and caches it locally (~30 MB app bundle) for fast SideStore / AltStore refreshes.",
+      "iconURL": "https://sjarmak.ai/taproom/icon.png",
+      "tintColor": "#c15d28",
+      "category": "games",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "0.1.0",
+          "date": "2026-12-21T19:46:50.216Z",
+          "size": 31055293,
+          "sha256": "e67be4d6d7588cc24d572e7ac1e43ed545e08ceea40cd763f5f8ad0cc81b2e36",
+          "minOSVersion": "26.0",
+          "downloadURL": "https://github.com/sjarmak/mtg/releases/download/taproom-latest/Taproom-latest-ios-slim.ipa",
+          "localizedDescription": "Slim iOS build (~29.6 MiB) for fast SideStore / AltStore install and wireless refresh. Streams card images on demand and caches them on device."
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ]
+}

@@ -19,7 +19,8 @@ export default defineConfig({
         !page.includes("/temporal-research-agent") &&
         !page.includes("/temporal-agent-orchestration") &&
         !page.includes("/writing/your-software-factory-already-has-a-data-model") &&
-        !page.includes("/books/the-system-around-the-model"),
+        !page.includes("/books/the-system-around-the-model") &&
+        !page.includes("/taproom"),
     }),
   ],
   markdown: {

@@ -1,0 +1,414 @@
+---
+import PageLayout from "@/layouts/PageLayout.astro";
+
+const RELEASE_BASE = "https://github.com/sjarmak/mtg/releases/download/taproom-latest";
+const SOURCE_URL = "https://sjarmak.ai/taproom/altstore.json";
+
+const downloads = [
+  {
+    id: "ios-slim",
+    badge: "Recommended for iOS",
+    title: "iOS Slim (SideStore / AltStore)",
+    summary:
+      "Fast ~30 MB bundle designed for weekly wireless SideStore or AltStore refreshes. Downloads and caches card artwork on demand as you browse sets or start games.",
+    filename: "Taproom-latest-ios-slim.ipa",
+    size: "29.6 MiB (31,055,293 bytes)",
+    sha256: "e67be4d6d7588cc24d572e7ac1e43ed545e08ceea40cd763f5f8ad0cc81b2e36",
+    href: `${RELEASE_BASE}/Taproom-latest-ios-slim.ipa`,
+    notes: "iOS / iPadOS • unsigned universal IPA • arm64",
+    featured: true,
+  },
+  {
+    id: "ios-offline",
+    badge: "All Art Bundled",
+    title: "iOS Full Offline (Sideloadly / TrollStore)",
+    summary:
+      "Every official card image bundled inside the IPA so you can draft Cubes, goldfish, and play full matches on a flight with zero connectivity from day one.",
+    filename: "Taproom-latest-ios-offline.ipa",
+    size: "866.2 MiB (908,281,900 bytes)",
+    sha256: "0b39b0f1049421331de79bd68ce73578d0b7baaee3f89cef3c07e059ed7738f5",
+    href: `${RELEASE_BASE}/Taproom-latest-ios-offline.ipa`,
+    notes: "iOS / iPadOS • unsigned IPA • recommended via USB Sideloadly or TrollStore",
+    featured: false,
+  },
+  {
+    id: "android-apk",
+    badge: "Direct APK",
+    title: "Android Full Offline (.apk)",
+    summary:
+      "Self-contained signed ARM64 APK with full offline rules engine, bot lookahead AI, and prebundled card artwork ready to install on phones and tablets.",
+    filename: "Taproom-latest-android-aarch64.apk",
+    size: "864.4 MiB (906,369,280 bytes)",
+    sha256: "a4a8aaf06995873a749c956080bded381e4bb3084ed70484d3ddf6f7a579c872",
+    href: `${RELEASE_BASE}/Taproom-latest-android-aarch64.apk`,
+    notes: "Android • arm64-v8a • zero accounts or telemetry",
+    featured: false,
+  },
+];
+
+const demos = [
+  {
+    title: "Desktop Playtesting & Matchup Lab",
+    caption:
+      "Explore historical Standard and Modern archetypes by era, inspect sample hands and mana curves, play against the lookahead bot, and step through deterministic replays.",
+    src: "/taproom/demos/desktop-tour.gif",
+    alt: "Taproom desktop tour across constructed matchups, deck explorer, analysis tools, and combat",
+  },
+  {
+    title: "iPad Cube & Draft Builder",
+    caption:
+      "Browse MTGO Vintage, Legacy, and Pauper Cubes with power-level tags and archetype overviews, draft 3-pack pods, and build 40-card decks with balanced lands.",
+    src: "/taproom/demos/ipad-draft-and-cube.gif",
+    alt: "Taproom iPad Cube browser, live booster draft picks, and deckbuilder",
+  },
+  {
+    title: "Mobile Landscape Gameplay",
+    caption:
+      "Compact landscape tabletop engineered for phones with smooth phase progression, crisp combat badges, and instant press-and-hold card zoom.",
+    src: "/taproom/demos/mobile-gameplay.gif",
+    alt: "Taproom mobile landscape gameplay with instant tap-to-zoom card inspection and combat",
+  },
+  {
+    title: "Mobile Momir + Quick Format Emblems",
+    caption:
+      "Launch Momir, MoJho, or MoJhoSto and toggle stackable Quick Format Emblems — Omniscience, Cascade, and Treasure-per-Upkeep — right from the format hub.",
+    src: "/taproom/demos/mobile-momir.gif",
+    alt: "Taproom mobile Momir Vig match with Cascade and Treasure-per-Upkeep emblems",
+  },
+];
+---
+
+<PageLayout
+  title="Taproom"
+  kicker="Private Beta Sideload"
+  intro="A full Magic: The Gathering rules engine, Cube draft simulator, and tournament-prep lab right in your pocket — completely offline after install."
+  description="Sideload Taproom on iOS, iPadOS, and Android via SideStore, AltStore, Sideloadly, or APK."
+  image="/taproom/icon.png"
+  noindex={true}
+>
+  <section class="hero card stack">
+    <div class="hero__top">
+      <img src="/taproom/icon.png" alt="Taproom app icon" width="76" height="76" class="hero__icon" />
+      <div class="stack stack-s">
+        <p class="cluster" style="--cluster-gap: var(--space-2xs)">
+          <span class="tag">v0.1.0</span>
+          <span class="tag">iOS &amp; iPadOS</span>
+          <span class="tag">Android arm64</span>
+          <span class="tag">Offline-first</span>
+        </p>
+        <p class="secondary measure">
+          Built on a deterministic TypeScript + Rust rules kernel: no logins, no cloud lock-in,
+          no wait for TestFlight approvals. Jam a Vintage Cube draft on an airplane or stress-test
+          play sequences against a lookahead Strong Bot with inspectable turn-by-turn logs.
+        </p>
+      </div>
+    </div>
+
+    <div class="cluster" style="--cluster-gap: var(--space-s)">
+      <a href={`sidestore://source?url=${SOURCE_URL}`} class="btn btn--primary">
+        Add to SideStore (1-Tap)
+      </a>
+      <a href={`altstore://source?url=${SOURCE_URL}`} class="btn btn--secondary">
+        Add to AltStore (1-Tap)
+      </a>
+      <a href={`${RELEASE_BASE}/Taproom-latest-android-aarch64.apk`} class="btn btn--secondary">
+        Download Android APK
+      </a>
+      <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" class="btn btn--ghost">
+        GitHub Release ↗
+      </a>
+    </div>
+  </section>
+
+  <section class="section-block stack">
+    <h2>What you can do in Taproom</h2>
+    <div class="auto-grid" style="--grid-min: 17rem; --grid-gap: var(--space-m)">
+      <article class="card stack stack-s">
+        <h3>Draft &amp; Popular Cubes</h3>
+        <p class="secondary">
+          Open 3-pack booster drafts or Sealed pools across 36 official sets, Chaos and Supreme
+          drafts, and curated MTGO Vintage, Legacy, and Pauper Cubes — complete with archetype
+          guides, splash/sideboard building, and automated mana-base suggestions.
+        </p>
+      </article>
+      <article class="card stack stack-s">
+        <h3>Tournament Classics &amp; Commander</h3>
+        <p class="secondary">
+          Browse iconic Standard, Modern, Legacy, and Pro Tour / Grand Prix matchups filtered by set
+          and era, jump into hero-art Commander decks, or spin up Battle Box and Momir / MoJho /
+          MoJhoSto with optional stackable Emblems.
+        </p>
+      </article>
+      <article class="card stack stack-s">
+        <h3>Meta Exploration &amp; Bot Prep</h3>
+        <p class="secondary">
+          Playtest at speed against a lookahead Strong Bot, inspect opening-hand castability curves,
+          compare quick card swaps, and review deterministic replays to sharpen sequences before
+          live events.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block stack">
+    <h2>Product Tour</h2>
+    <p class="secondary measure">
+      Recorded directly from the desktop, iPad, and mobile builds included in this release.
+    </p>
+    <div class="auto-grid" style="--grid-min: 22rem; --grid-gap: var(--space-l)">
+      {
+        demos.map((demo) => (
+          <figure class="card demo-card stack stack-s">
+            <img src={demo.src} alt={demo.alt} loading="lazy" class="demo-card__media" />
+            <figcaption class="stack stack-s">
+              <h3>{demo.title}</h3>
+              <p class="secondary">{demo.caption}</p>
+            </figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section-block stack">
+    <h2>Direct Downloads &amp; Checksums</h2>
+    <p class="secondary measure">
+      Files are hosted on the public{' '}
+      <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" rel="noopener">
+        <code>taproom-latest</code> release
+      </a>{' '}
+      of <a href="https://github.com/sjarmak/mtg" rel="noopener"><code>sjarmak/mtg</code></a>. Both
+      iOS packages are unsigned <code>com.sjarmak.taproom</code> bundles with no personal
+      provisioning profile embedded.
+    </p>
+
+    <div class="stack">
+      {
+        downloads.map((item) => (
+          <article class={`card download-card ${item.featured ? "download-card--featured" : ""}`}>
+            <div class="download-card__head">
+              <div class="stack stack-s">
+                <p class="kicker">{item.badge}</p>
+                <h3>{item.title}</h3>
+              </div>
+              <a href={item.href} class="btn btn--primary">
+                Download {item.filename.endsWith(".apk") ? "APK" : "IPA"}
+              </a>
+            </div>
+            <p class="secondary">{item.summary}</p>
+            <dl class="meta-list">
+              <div>
+                <dt>File</dt>
+                <dd>
+                  <code>{item.filename}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>Size</dt>
+                <dd>{item.size}</dd>
+              </div>
+              <div>
+                <dt>SHA-256</dt>
+                <dd class="sha">
+                  <code>{item.sha256}</code>
+                </dd>
+              </div>
+              <div>
+                <dt>Target</dt>
+                <dd>{item.notes}</dd>
+              </div>
+            </dl>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="section-block stack">
+    <h2>Install Guide</h2>
+    <div class="auto-grid" style="--grid-min: 18rem; --grid-gap: var(--space-m)">
+      <article class="card stack stack-s">
+        <h3>iPhone / iPad via SideStore (Recommended)</h3>
+        <ol class="steps">
+          <li>
+            Install <a href="https://sidestore.io" rel="noopener">SideStore</a> on your iPhone or
+            iPad (initial pairing uses a computer once; refreshes happen over Wi-Fi afterwards).
+          </li>
+          <li>
+            Tap <strong>Add to SideStore (1-Tap)</strong> above, or add{' '}
+            <code>{SOURCE_URL}</code> manually under <em>Sources</em>.
+          </li>
+          <li>Install <strong>Taproom</strong> (the 29.6 MiB Slim edition keeps weekly refreshes fast).</li>
+        </ol>
+      </article>
+
+      <article class="card stack stack-s">
+        <h3>iPhone / iPad Full Offline via Sideloadly</h3>
+        <ol class="steps">
+          <li>
+            Download <code>Taproom-latest-ios-offline.ipa</code> (866 MiB, all card art bundled) and
+            connect your device to a Mac or PC over USB.
+          </li>
+          <li>
+            Open <a href="https://sideloadly.io" rel="noopener">Sideloadly</a>, drag the{' '}
+            <code>.ipa</code> in, and sign with your Apple ID.
+          </li>
+          <li>
+            On iOS, go to <strong>Settings → General → VPN &amp; Device Management</strong> and
+            trust your developer profile.
+          </li>
+        </ol>
+      </article>
+
+      <article class="card stack stack-s">
+        <h3>Android APK</h3>
+        <ol class="steps">
+          <li>Download <code>Taproom-latest-android-aarch64.apk</code> directly onto your device.</li>
+          <li>Open the downloaded <code>.apk</code> from your browser or Files app.</li>
+          <li>
+            Allow <em>Install unknown apps</em> for your browser/file manager if prompted, then tap{' '}
+            <strong>Install</strong>.
+          </li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <section class="section-block muted">
+    <p>
+      Source code, rules kernel tests, and desktop Tauri build instructions live at{' '}
+      <a href="https://github.com/sjarmak/mtg" rel="noopener">github.com/sjarmak/mtg</a>.
+    </p>
+  </section>
+</PageLayout>
+
+<style>
+  .section-block {
+    padding-block-end: var(--space-l);
+  }
+
+  .card {
+    padding: var(--space-m);
+    border: var(--border-hairline);
+    border-radius: var(--radius-l);
+    background: var(--color-bg-subtle);
+  }
+
+  .hero {
+    margin-block-end: var(--space-xl);
+    padding: var(--space-l);
+  }
+
+  .hero__top {
+    display: flex;
+    gap: var(--space-m);
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .hero__icon {
+    border-radius: 18px;
+    border: var(--border-hairline);
+    flex-shrink: 0;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.55em 1.05em;
+    border-radius: var(--radius-s);
+    font-weight: var(--weight-semibold);
+    text-decoration: none;
+    border: var(--border-hairline);
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn--primary {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    color: #fff;
+  }
+  .btn--primary:hover {
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
+    color: #fff;
+  }
+
+  .btn--secondary {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .btn--secondary:hover {
+    border-color: var(--color-accent);
+    color: var(--color-accent);
+  }
+
+  .btn--ghost {
+    background: transparent;
+    color: var(--color-text-secondary);
+  }
+
+  .demo-card__media {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-s);
+    border: var(--border-hairline);
+    background: var(--night-900);
+  }
+
+  .download-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-s);
+  }
+
+  .download-card--featured {
+    border-color: color-mix(in oklch, var(--color-accent) 45%, var(--color-border));
+  }
+
+  .download-card__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-m);
+    flex-wrap: wrap;
+  }
+
+  .meta-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-s) var(--space-m);
+    margin: 0;
+    padding-block-start: var(--space-s);
+    border-top: var(--border-hairline);
+  }
+
+  .meta-list dt {
+    font-size: var(--step--1);
+    color: var(--color-text-muted);
+    margin-block-end: 0.15em;
+  }
+
+  .meta-list dd {
+    margin: 0;
+    word-break: break-word;
+  }
+
+  .sha code {
+    font-size: 0.8em;
+    word-break: break-all;
+  }
+
+  .steps {
+    padding-inline-start: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2xs);
+    color: var(--color-text-secondary);
+  }
+</style>
