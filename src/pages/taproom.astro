@@ -114,6 +114,9 @@ const demos = [
       <a href={`${RELEASE_BASE}/Taproom-latest-android-aarch64.apk`} class="btn btn--secondary">
         Download Android APK
       </a>
+      <a href="/taproom/how-it-works" class="btn btn--secondary">
+        How the Engine &amp; Bots Work →
+      </a>
       <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" class="btn btn--ghost">
         GitHub Release ↗
       </a>
@@ -124,30 +127,35 @@ const demos = [
     <h2>What you can do in Taproom</h2>
     <div class="auto-grid" style="--grid-min: 17rem; --grid-gap: var(--space-m)">
       <article class="card stack stack-s">
-        <h3>Draft &amp; Popular Cubes</h3>
+        <h3>Draft Sets &amp; Cubes</h3>
         <p class="secondary">
-          Open 3-pack booster drafts or Sealed pools across 36 official sets, Chaos and Supreme
-          drafts, and curated MTGO Vintage, Legacy, and Pauper Cubes — complete with archetype
-          guides, splash/sideboard building, and automated mana-base suggestions.
+          Draft 3-pack 8-seat pods against table-aware bots or open Sealed pools across 36 official
+          sets, Chaos &amp; Supreme drafts, and curated MTGO Vintage, Legacy, and Pauper Cubes —
+          with archetype guides and automated mana-base balancing.
         </p>
       </article>
       <article class="card stack stack-s">
-        <h3>Tournament Classics &amp; Commander</h3>
+        <h3>Constructed, Commander &amp; Digital-Only Formats</h3>
         <p class="secondary">
-          Browse iconic Standard, Modern, Legacy, and Pro Tour / Grand Prix matchups filtered by set
-          and era, jump into hero-art Commander decks, or spin up Battle Box and Momir / MoJho /
-          MoJhoSto with optional stackable Emblems.
+          Play iconic Standard, Modern, and Pro Tour / Grand Prix matchups by set and era, jump into
+          hero-art Commander decks, or fire up digital-only formats like <strong>Momir</strong>,{' '}
+          <strong>MoJho</strong>, and <strong>MoJhoSto</strong>, plus <strong>Battle Box</strong>{' '}
+          and optional stackable Format Emblems.
         </p>
       </article>
       <article class="card stack stack-s">
-        <h3>Meta Exploration &amp; Bot Prep</h3>
+        <h3>Play Against Smart Bots Offline</h3>
         <p class="secondary">
-          Playtest at speed against a lookahead Strong Bot, inspect opening-hand castability curves,
-          compare quick card swaps, and review deterministic replays to sharpen sequences before
-          live events.
+          Challenge a lookahead Strong Bot that reasons about combat math, blocks, and instant-speed
+          windows — no internet required. Check opening-hand castability curves, test card swaps,
+          and step through deterministic turn-by-turn replays.
         </p>
       </article>
     </div>
+    <p class="secondary">
+      Curious how a rules engine, card DSL, and lookahead bot fit offline on a phone? Read{' '}
+      <a href="/taproom/how-it-works">How Taproom Works: Card DSL, Draft Bots &amp; Match AI →</a>
+    </p>
   </section>
 
   <section class="section-block stack">
@@ -171,13 +179,13 @@ const demos = [
   </section>
 
   <section class="section-block stack">
-    <h2>Direct Downloads &amp; Checksums</h2>
+    <h2>Direct Downloads</h2>
     <p class="secondary measure">
-      Files are hosted on the public{' '}
+      Builds are hosted on{' '}
       <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" rel="noopener">
-        <code>taproom-latest</code> release
+        GitHub Releases
       </a>{' '}
-      of <a href="https://github.com/sjarmak/mtg" rel="noopener"><code>sjarmak/mtg</code></a>. Both
+      from <a href="https://github.com/sjarmak/mtg" rel="noopener"><code>sjarmak/mtg</code></a>. Both
       iOS packages are unsigned <code>com.sjarmak.taproom</code> bundles with no personal
       provisioning profile embedded.
     </p>
@@ -208,16 +216,14 @@ const demos = [
                 <dd>{item.size}</dd>
               </div>
               <div>
-                <dt>SHA-256</dt>
-                <dd class="sha">
-                  <code>{item.sha256}</code>
-                </dd>
-              </div>
-              <div>
                 <dt>Target</dt>
                 <dd>{item.notes}</dd>
               </div>
             </dl>
+            <details class="sha">
+              <summary class="muted">SHA-256</summary>
+              <code>{item.sha256}</code>
+            </details>
           </article>
         ))
       }
@@ -399,7 +405,17 @@ const demos = [
     word-break: break-word;
   }
 
+  .sha {
+    font-size: var(--step--1);
+    padding-block-start: var(--space-2xs);
+  }
+  .sha summary {
+    cursor: pointer;
+    user-select: none;
+  }
   .sha code {
+    display: block;
+    margin-block-start: var(--space-2xs);
     font-size: 0.8em;
     word-break: break-all;
   }
