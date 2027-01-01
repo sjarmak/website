@@ -48,41 +48,41 @@ const downloads = [
 
 const demos = [
   {
-    title: "Desktop Playtesting & Matchup Lab",
-    caption:
-      "Explore historical Standard and Modern archetypes by era, inspect sample hands and mana curves, play against the lookahead bot, and step through deterministic replays.",
-    src: "/taproom/demos/desktop-tour.gif",
-    alt: "Taproom desktop tour across constructed matchups, deck explorer, analysis tools, and combat",
+    title: "Set the table on iPad",
+    caption: "Start with a Pro Tour deck or one of your own. Pick an opponent, choose who pilots the other deck, and save the matchup for next time.",
+    src: "/taproom/demos/table.webp",
+    alt: "Constructed with Pro Tour Return to Ravnica selected and The Monk piloting the opposing deck",
+    width: 2388, height: 1668,
   },
   {
-    title: "iPad Cube & Draft Builder",
-    caption:
-      "Browse MTGO Vintage, Legacy, and Pauper Cubes with power-level tags and archetype overviews, draft 3-pack pods, and build 40-card decks with balanced lands.",
-    src: "/taproom/demos/ipad-draft-and-cube.gif",
-    alt: "Taproom iPad Cube browser, live booster draft picks, and deckbuilder",
+    title: "Build a Sealed deck on iPad",
+    caption: "Open six packs and compare all five colors side by side. Here, green has twelve creatures and red gives you Fireball. Which cards make the cut?",
+    src: "/taproom/demos/sealed.webp",
+    alt: "An 84-card Magic 2011 Sealed pool with red and green selected and Garruk Wildspeaker visible",
+    width: 2388, height: 1668,
   },
   {
-    title: "Mobile Landscape Gameplay",
-    caption:
-      "Compact landscape tabletop engineered for phones with smooth phase progression, crisp combat badges, and instant press-and-hold card zoom.",
-    src: "/taproom/demos/mobile-gameplay.gif",
-    alt: "Taproom mobile landscape gameplay with instant tap-to-zoom card inspection and combat",
+    title: "See the whole pack on iPhone",
+    caption: "Turn your phone sideways to compare all 14 cards at once. Switch to Large for a closer read, or hide the ratings and trust your first pick.",
+    src: "/taproom/demos/draft.webp",
+    alt: "First pick of a Magic 2011 draft in Whole pack view, with two rows of seven cards and ratings",
+    width: 1688, height: 780,
   },
   {
-    title: "Mobile Momir + Quick Format Emblems",
-    caption:
-      "Launch Momir, MoJho, or MoJhoSto and toggle stackable Quick Format Emblems — Omniscience, Cascade, and Treasure-per-Upkeep — right from the format hub.",
-    src: "/taproom/demos/mobile-momir.gif",
-    alt: "Taproom mobile Momir Vig match with Cascade and Treasure-per-Upkeep emblems",
+    title: "Check your opening hand on iPhone",
+    caption: "You’re on the draw against Rakdos Unleash. Taproom counts four lands and three spells. Would you keep for a turn-one Judge’s Familiar or mulligan to six?",
+    src: "/taproom/demos/hand.webp",
+    alt: "Seven cards including Judge’s Familiar and Lyev Skyknight, beside Mulligan to 6 and Keep",
+    width: 1688, height: 780,
   },
 ];
 ---
 
 <PageLayout
   title="Taproom"
-  kicker="Private Beta Sideload"
-  intro="A full Magic: The Gathering rules engine, Cube draft simulator, and tournament-prep lab right in your pocket — completely offline after install."
-  description="Sideload Taproom on iOS, iPadOS, and Android via SideStore, AltStore, Sideloadly, or APK."
+  kicker="Private beta"
+  intro="Draft a Cube, build a Sealed deck, or replay a Pro Tour matchup. Taproom lets you practice Magic: The Gathering against bots, even offline."
+  description="Preview Taproom’s draft, deckbuilding and match screens, then sideload the beta on iPhone, iPad or Android."
   image="/taproom/icon.png"
   noindex={true}
 >
@@ -97,9 +97,8 @@ const demos = [
           <span class="tag">Offline-first</span>
         </p>
         <p class="secondary measure">
-          Built on a deterministic TypeScript + Rust rules kernel: no logins, no cloud lock-in,
-          no wait for TestFlight approvals. Jam a Vintage Cube draft on an airplane or stress-test
-          play sequences against a lookahead Strong Bot with inspectable turn-by-turn logs.
+          No account needed. Choose a full download to take the card art offline, or use
+          iOS Slim to download art as you play.
         </p>
       </div>
     </div>
@@ -137,46 +136,30 @@ const demos = [
   </section>
 
   <section class="section-block stack">
-    <h2>What you can do in Taproom</h2>
-    <div class="auto-grid" style="--grid-min: 17rem; --grid-gap: var(--space-m)">
-      <article class="card stack stack-s">
-        <h3>Draft Sets &amp; Cubes</h3>
-        <p class="secondary">
-          Draft 3-pack 8-seat pods against table-aware bots or open Sealed pools across 36 official
-          sets, Chaos &amp; Supreme drafts, and curated MTGO Vintage, Legacy, and Pauper Cubes —
-          with archetype guides and automated mana-base balancing.
-        </p>
-      </article>
-      <article class="card stack stack-s">
-        <h3>Constructed, Commander &amp; Digital-Only Formats</h3>
-        <p class="secondary">
-          Play iconic Standard, Modern, and Pro Tour / Grand Prix matchups by set and era, jump into
-          hero-art Commander decks, or fire up digital-only formats like <strong>Momir</strong>,{' '}
-          <strong>MoJho</strong>, and <strong>MoJhoSto</strong>, plus <strong>Battle Box</strong>{' '}
-          and optional stackable Format Emblems.
-        </p>
-      </article>
-      <article class="card stack stack-s">
-        <h3>Play Against Smart Bots Offline</h3>
-        <p class="secondary">
-          Challenge a lookahead Strong Bot that reasons about combat math, blocks, and instant-speed
-          windows — no internet required. Check opening-hand castability curves, test card swaps,
-          and step through deterministic turn-by-turn replays.
-        </p>
-      </article>
+    <h2>Inside Taproom</h2>
+    <p class="secondary measure">
+      Preview the January 1, 2027 interface in simulated iPad and iPhone views.
+      The December 21, 2026 beta below has an earlier layout.
+    </p>
+    <div class="auto-grid" style="--grid-min: min(100%, 26rem); --grid-gap: var(--space-l)">
+      {demos.map((demo) => (
+        <figure class="stack stack-s">
+          <img src={demo.src} alt={demo.alt} width={demo.width} height={demo.height} loading="lazy" class="demo-card__media" />
+          <figcaption class="stack stack-s">
+            <h3>{demo.title}</h3>
+            <p class="secondary">{demo.caption}</p>
+          </figcaption>
+        </figure>
+      ))}
     </div>
     <p class="secondary">
-      Curious how a rules engine, card DSL, and lookahead bot fit offline on a phone? Read{' '}
-      <a href="/taproom/how-it-works">How Taproom Works: Card DSL, Draft Bots &amp; Match AI →</a>
+      You can also try Commander, Jumpstart, Momir or Battle Box, then review the game log turn by turn.{' '}
+      <a href="/taproom/how-it-works">How Taproom’s rules engine and bots work →</a>
     </p>
   </section>
 
   <section class="section-block stack">
-    <h2>Product Tour</h2>
-    <p class="secondary measure">
-      One-minute highlight reel stitched directly from the desktop, iPad, and mobile builds,
-      followed by looping quick previews.
-    </p>
+    <h2>December 21 beta tour</h2>
     <figure class="card demo-video-card stack stack-s">
       <video
         controls
@@ -195,28 +178,15 @@ const demos = [
           <span class="tag">0:50 Momir + Format Emblems</span>
         </div>
         <p class="secondary">
-          Full ~68s highlight reel: browse tournament matchups, draft Cubes, hold cards to zoom
-          stats, resolve triggers on the stack, and run digital-only Momir variants offline.
+          Watch the earlier interface in action, from a Vintage Cube draft to a game of Momir
+          with extra rules from format emblems.
         </p>
       </figcaption>
     </figure>
-    <div class="auto-grid" style="--grid-min: 22rem; --grid-gap: var(--space-l)">
-      {
-        demos.map((demo) => (
-          <figure class="card demo-card stack stack-s">
-            <img src={demo.src} alt={demo.alt} loading="lazy" class="demo-card__media" />
-            <figcaption class="stack stack-s">
-              <h3>{demo.title}</h3>
-              <p class="secondary">{demo.caption}</p>
-            </figcaption>
-          </figure>
-        ))
-      }
-    </div>
   </section>
 
   <section class="section-block stack">
-    <h2>Direct Downloads</h2>
+    <h2>December 21 beta downloads</h2>
     <p class="secondary measure">
       Builds are hosted on{' '}
       <a href="https://github.com/sjarmak/mtg/releases/tag/taproom-latest" rel="noopener">
@@ -367,6 +337,10 @@ const demos = [
     font-size: var(--step--1);
   }
 
+  code {
+    overflow-wrap: anywhere;
+  }
+
   .btn {
     display: inline-flex;
     align-items: center;
@@ -380,7 +354,7 @@ const demos = [
       background-color 0.15s ease,
       border-color 0.15s ease,
       color 0.15s ease;
-    white-space: nowrap;
+    text-align: center;
   }
 
   .btn--primary {
